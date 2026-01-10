@@ -1,20 +1,38 @@
-var builder = WebApplication.CreateBuilder(args);
+using OrderServices.Infrastructure.Extensions;
+using OrderService.Domain.Finder;
+using OrderServices.Infrastructure.Finder;
+using OrderService.Infrastructure.Extensions;
 
-builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();
-
-var app = builder.Build();
-
-app.UseSwagger();
-app.UseSwaggerUI();
-
-app.MapGet("/health", () => "Order Service is running");
-
-app.MapGet("/status", () => new
+internal class Program
 {
-    service = "OrderService",
-    status = "OK",
-    timestamp = DateTime.UtcNow
-});
+    private static void Main(string[] args)
+    {
+        var builder = WebApplication.CreateBuilder(args);
 
-app.Run();
+        builder.Services.AddControllers();  
+        builder.Services.AddEndpointsApiExplorer();
+        builder.Services.AddSwaggerGen();
+
+        //Dependency Injection
+        builder.Services
+            .AddCustomDependencyInjection()
+            .AddCustomOption(builder.Configuration)
+            .AddProblemDetails();
+
+        var app = builder.Build();
+
+
+        if(app.Environment.IsDevelopment())
+        {
+            //Middleware
+            app.UseSwagger();
+            app.UseSwaggerUI();
+        }
+
+        app.UseHttpsRedirection();
+        app.UseAuthorization();
+        app.MapControllers();
+
+        app.Run();
+    }
+}
